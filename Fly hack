@@ -1,0 +1,84 @@
+local button = script.Parent  -- The button inside the GUI
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+local flying = false
+local flyingSpeed = 50  -- Base speed at which the player flies
+local bodyVelocity
+
+-- Function to start flying
+local function startFlying()
+    -- Create a BodyVelocity to simulate flying
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)  -- Unlimited force in all directions
+    bodyVelocity.Velocity = Vector3.new(0, flyingSpeed, 0)  -- Initial upward velocity
+    bodyVelocity.Parent = humanoidRootPart
+    
+    -- Set flying status
+    flying = true
+end
+
+-- Function to stop flying
+local function stopFlying()
+    -- Remove BodyVelocity and stop flying
+    if bodyVelocity then
+        bodyVelocity:Destroy()
+    end
+    
+    -- Set flying status
+    flying = false
+end
+
+-- Update movement while flying
+local function updateFlying()
+    -- Check for user input to control flying movement
+    local moveDirection = Vector3.new(0, 0, 0)
+
+    -- W/S (forward/backward)
+    if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.W) then
+        moveDirection = moveDirection + humanoidRootPart.CFrame.LookVector
+    elseif game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.S) then
+        moveDirection = moveDirection - humanoidRootPart.CFrame.LookVector
+    end
+    
+    -- A/D (left/right)
+    if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.A) then
+        moveDirection = moveDirection - humanoidRootPart.CFrame.RightVector
+    elseif game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.D) then
+        moveDirection = moveDirection + humanoidRootPart.CFrame.RightVector
+    end
+    
+    -- Up/Down (vertical movement)
+    if game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.Space) then
+        moveDirection = moveDirection + Vector3.new(0, 1, 0)  -- Move up
+    elseif game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.LeftControl) then
+        moveDirection = moveDirection - Vector3.new(0, 1, 0)  -- Move down
+    end
+
+    -- Normalize to avoid faster diagonal movement
+    moveDirection = moveDirection.Unit
+
+    -- Apply the velocity for movement
+    if flying then
+        bodyVelocity.Velocity = moveDirection * flyingSpeed
+    end
+end
+
+-- Button click handler
+button.MouseButton1Click:Connect(function()
+    if flying then
+        stopFlying()
+        button.Text = "Fly"  -- Change button text when flying is off
+    else
+        startFlying()
+        button.Text = "Stop Flying"  -- Change button text when flying is on
+    end
+end)
+
+-- Update flying movement constantly while flying
+game:GetService("RunService").Heartbeat:Connect(function()
+    if flying then
+        updateFlying()
+    end
+end
